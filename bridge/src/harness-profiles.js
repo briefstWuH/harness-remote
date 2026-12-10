@@ -219,7 +219,9 @@ export const HARNESS_PROFILES = {
       // rather than `provider/model`, which is handled where the response is built.
       models: true,
       todos: true,
-      commands: false,
+      // claude-agent-acp advertises its slash commands (/goal, /compact, /agents, skills, ...) through
+      // available_commands_update after session/new, so the app's command picker has real data.
+      commands: true,
       actions: false,
       sessionRename: true,
       sessionDelete: true,
