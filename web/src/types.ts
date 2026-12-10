@@ -385,6 +385,8 @@ export type CommandInfo = {
   name: string
   description?: string
   source?: "command" | "mcp" | "skill"
+  /** Argument hint advertised by the harness (ACP `input.hint`), e.g. `[<objective>|clear|pause]`. */
+  hint?: string
 }
 
 export type HarnessAction = {

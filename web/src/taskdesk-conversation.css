@@ -447,6 +447,13 @@
   font-size: var(--font-sm);
 }
 
+.uw-command-suggestions .uw-command-hint {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-sm);
+  font-style: normal;
+}
+
 .uw-command-suggestions span {
   min-width: 0;
   overflow: hidden;

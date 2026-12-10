@@ -673,11 +673,18 @@ export function settleUnfinishedActivity(messages, { now = Date.now(), historica
 // `skill:` prefix OMP puts on skill commands has to survive as structured data
 // rather than staying buried in the name.
 function commandInfoList(commands) {
-  return commands.map((command) => ({
-    name: command.name,
-    description: command.description ?? undefined,
-    source: command.name.startsWith("skill:") ? "skill" : "command"
-  }))
+  return commands.map((command) => {
+    const info = {
+      name: command.name,
+      description: command.description ?? undefined,
+      source: command.name.startsWith("skill:") ? "skill" : "command"
+    }
+    // ACP advertises an argument hint as `input.hint` (e.g. Codex /goal <[<objective>|clear|pause|resume]>).
+    // Forward it only when present so the catalog shape stays unchanged for harnesses without one.
+    const hint = command.input?.hint
+    if (typeof hint === "string" && hint) info.hint = hint
+    return info
+  })
 }
 
 export class AcpService {

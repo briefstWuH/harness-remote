@@ -677,8 +677,13 @@ export function TaskDeskConversation({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseCommand(command)}
               >
-                <strong>/${command.name}</strong>
-                {command.description ? <span>{command.description}</span> : null}
+                <strong>/{command.name}</strong>
+                {command.hint || command.description ? (
+                  <span>
+                    {command.hint ? <em className="uw-command-hint">{command.hint} </em> : null}
+                    {command.description}
+                  </span>
+                ) : null}
               </button>
             ))}
           </div>

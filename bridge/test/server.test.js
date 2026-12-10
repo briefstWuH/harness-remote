@@ -2580,6 +2580,43 @@ test("serves the harness command catalog and marks skills by source", async () =
   }
 })
 
+/** Advertises native special commands with ACP `input.hint` argument hints, as Codex and Antigravity do. */
+class HintedCommandAcp extends ExtensionActionAcp {
+  async request(method, params) {
+    const result = await super.request(method, params)
+    if (method === "session/load") {
+      this.emit("notification", {
+        method: "session/update",
+        params: {
+          sessionId: "session-1",
+          update: {
+            sessionUpdate: "available_commands_update",
+            availableCommands: [
+              { name: "goal", description: "Set a goal", input: { hint: "[<objective>|clear|pause|resume]" } },
+              { name: "compact", description: "Compact context", input: null },
+              { name: "swarm", description: "Run a swarm", input: { hint: "" } }
+            ]
+          }
+        }
+      })
+    }
+    return result
+  }
+}
+
+test("forwards the native argument hint of a command and omits it when absent", async () => {
+  const bridge = await startServer({ acp: new HintedCommandAcp() })
+  try {
+    assert.deepEqual(await readJSON(bridge.baseURL, "/command?sessionID=session-1"), [
+      { name: "goal", description: "Set a goal", source: "command", hint: "[<objective>|clear|pause|resume]" },
+      { name: "compact", description: "Compact context", source: "command" },
+      { name: "swarm", description: "Run a swarm", source: "command" }
+    ])
+  } finally {
+    await bridge.close()
+  }
+})
+
 test("sends a picked command to the harness as slash-prefixed prompt text", async () => {
   const acp = new SkillCommandAcp()
   const bridge = await startServer({ acp })
