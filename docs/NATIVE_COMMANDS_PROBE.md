@@ -30,3 +30,18 @@ Without `--real-home` the adapter runs with an isolated HOME and cannot use cach
 All requested commands except Codex native subagents and Claude Agent Teams are already advertised by the
 adapters themselves, so they reach the command picker without any simulation. Remaining work is in how the
 gateway and UI treat them (catalog refresh, argument hints, plan mode mapping, subagent visibility).
+
+## Execution check (2026-12-10)
+
+Slash text sent through `session/prompt` in throw-away sessions, permission requests auto-rejected:
+
+| Adapter | Command | Result |
+|---|---|---|
+| Codex | `/status` | Answered by the adapter itself (model, sandbox, account, limits); no tool call, no model turn |
+| Codex | `/goal` (no args) | Adapter-level usage error `requires [<objective>\|clear\|pause\|resume]`, no model turn |
+| Claude Code | `/context` | Answered by the adapter (context usage table); no tool call |
+| Antigravity | `/goal` (no args) | Handled by `agy`, but through a model turn (`agent_thought_chunk`, `usage_update`); reply ended with a `<!-- GOAL_CANCELLED -->` marker |
+
+So the gateway's existing `POST /session/:id/command` (slash text as prompt) is the native path for all three:
+the adapters recognise the command themselves. Antigravity commands may consume model usage, Codex and Claude
+informational commands do not. `agy acp` has no `session/delete`, so probe sessions stay in its history.
