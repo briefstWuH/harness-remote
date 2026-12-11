@@ -213,6 +213,14 @@ export const HARNESS_PROFILES = {
       stop: "owned-session-native-cancel"
     },
     liveStatusSource: "claude-journal",
+    // Commands the adapter advertises that do not belong in a remote chat. See docs/NATIVE_COMMANDS_PROBE.md.
+    hiddenCommands: [
+      "agents", // Prints "wizard has been removed"; /list-agents shows the sessions.
+      "rename", // The app renames Sessions itself (sessionRename).
+      "color", // Terminal prompt-bar appearance.
+      "focus", // Terminal view toggle.
+      "heapdump" // Writes a Node heap snapshot on the host; a debugging aid.
+    ],
     capabilities: {
       ...COMMON_CAPABILITIES,
       // The adapter advertises a `model` config option like OMP and PI do; its values are bare ids
@@ -420,6 +428,12 @@ export const HARNESS_PROFILES = {
       stop: "owned-session-native-cancel"
     },
     liveStatusSource: "codex-journal",
+    // Commands the adapter advertises that do not belong in a remote chat. See docs/NATIVE_COMMANDS_PROBE.md.
+    hiddenCommands: [
+      "plan", // Plan mode is a session mode / collaboration_mode the app already switches natively.
+      "rename", // The app renames Sessions itself (sessionRename).
+      "logout" // Would sign the machine's Codex account out for every client.
+    ],
     capabilities: {
       ...COMMON_CAPABILITIES,
       // Codex accepts new input while it is still working: its turn keeps running and the input
@@ -526,6 +540,10 @@ export const HARNESS_PROFILES = {
       writerOwnership: "adapter-defined",
       stop: "owned-session-native-cancel"
     },
+    // Commands the adapter advertises that do not belong in a remote chat. See docs/NATIVE_COMMANDS_PROBE.md.
+    hiddenCommands: [
+      "plan" // Plan is an agy session mode the app already switches natively (/session/:id/mode).
+    ],
     capabilities: {
       ...COMMON_CAPABILITIES,
       models: true,

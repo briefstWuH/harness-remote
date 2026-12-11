@@ -10,3 +10,14 @@ for (const id of ["codex", "claude", "antigravity"]) {
     assert.equal(harnessProfile(id).capabilities.commands, true)
   })
 }
+
+test("profiles hide only commands that do not belong in a remote chat", () => {
+  assert.deepEqual(harnessProfile("codex").hiddenCommands, ["plan", "rename", "logout"])
+  assert.deepEqual(harnessProfile("claude").hiddenCommands, ["agents", "rename", "color", "focus", "heapdump"])
+  assert.deepEqual(harnessProfile("antigravity").hiddenCommands, ["plan"])
+  // The commands users asked for must never be hidden.
+  for (const id of ["codex", "claude", "antigravity"]) {
+    for (const name of ["goal", "compact"]) assert.ok(!harnessProfile(id).hiddenCommands.includes(name), `${id} must keep /${name}`)
+  }
+  assert.ok(!harnessProfile("antigravity").hiddenCommands.some((name) => ["swarm", "boost"].includes(name)))
+})

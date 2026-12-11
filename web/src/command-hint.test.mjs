@@ -13,3 +13,12 @@ test("slash menu shows the native argument hint next to a clean command name", (
   assert.doesNotMatch(conversation, /<strong>\/\$\{command\.name\}<\/strong>/)
   assert.match(conversation, /command\.hint \? <em className="uw-command-hint">/)
 })
+
+test("slash menu lists every advertised command and keeps the highlighted one in view", () => {
+  const conversation = readFileSync(new URL("./components/taskdesk-conversation.tsx", import.meta.url), "utf8")
+
+  assert.match(conversation, /const MAX_COMMAND_SUGGESTIONS = 100/)
+  assert.match(conversation, /\.slice\(0, MAX_COMMAND_SUGGESTIONS\)/)
+  assert.doesNotMatch(conversation, /\.slice\(0, 8\)/)
+  assert.match(conversation, /querySelector<HTMLElement>\("button\.active"\)\?\.scrollIntoView\(\{ block: "nearest" \}\)/)
+})

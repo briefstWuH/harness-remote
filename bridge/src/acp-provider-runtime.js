@@ -232,6 +232,7 @@ export async function createAcpProviderRuntime({
         modelVariantConfigIDs: provider.modelVariantConfigIDs,
         modelVariantDefaultValues: provider.modelVariantDefaultValues,
         modelProviderID: provider.id,
+        hiddenCommands: provider.hiddenCommands ?? [],
         excludedModelValuePrefixes: provider.excludedModelValuePrefixes,
         inlineModelVariantValues: provider.inlineModelVariantValues,
         modelProviderOrder: provider.modelProviderOrder,

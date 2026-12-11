@@ -8,6 +8,9 @@ import "../taskdesk-history-loader.css"
 import { TaskDeskMessageContent } from "./taskdesk-message-content"
 import { harnessIconUrl } from "../harness-icons"
 
+// Every command the harness advertises stays reachable; the list scrolls, so this only bounds a pathological catalog.
+const MAX_COMMAND_SUGGESTIONS = 100
+
 
 
 const NEAR_BOTTOM_PX = 96
@@ -526,8 +529,13 @@ export function TaskDeskConversation({
     const query = commandToken.toLowerCase()
     return commands
       .filter((command) => command.name.toLowerCase().includes(query) || (command.description || "").toLowerCase().includes(query))
-      .slice(0, 8)
+      .slice(0, MAX_COMMAND_SUGGESTIONS)
   }, [commands, commandMenuOpen, commandToken])
+  const commandListRef = useRef<HTMLDivElement>(null)
+  // The list scrolls, so the highlighted entry has to follow the arrow keys instead of leaving the viewport.
+  useEffect(() => {
+    commandListRef.current?.querySelector<HTMLElement>("button.active")?.scrollIntoView({ block: "nearest" })
+  }, [commandIndex, commandMatches])
   // A consumer that never allows mid-turn prompts keeps the old gate: nothing is sent while a turn is
   // waiting or its reply is being prepared. One whose harness steers or queues opts in explicitly.
   const midTurnSend = canSendWhileWaiting && (waiting || sending)
@@ -666,7 +674,7 @@ export function TaskDeskConversation({
             `enterKeyHint` labels the soft keyboard's action key. Enter inserts a newline on a touch
             device here, so promising "send" would name a behaviour that key does not have. */}
         {commandMatches.length ? (
-          <div className="uw-command-suggestions" role="listbox" aria-label="Slash commands">
+          <div className="uw-command-suggestions" role="listbox" aria-label="Slash commands" ref={commandListRef}>
             {commandMatches.map((command, index) => (
               <button
                 type="button"

@@ -672,8 +672,9 @@ export function settleUnfinishedActivity(messages, { now = Date.now(), historica
 // The app groups the picker by source and offers a skill-only filter, so the
 // `skill:` prefix OMP puts on skill commands has to survive as structured data
 // rather than staying buried in the name.
-function commandInfoList(commands) {
-  return commands.map((command) => {
+// Names starting with `__` are adapter-internal plumbing (e.g. Claude's `__remote-workflow`), never user commands.
+function commandInfoList(commands, hidden = new Set()) {
+  return commands.filter((command) => !command.name.startsWith("__") && !hidden.has(command.name)).map((command) => {
     const info = {
       name: command.name,
       description: command.description ?? undefined,
@@ -837,6 +838,7 @@ export class AcpService {
   #preferListedTitles
   #listedTitle
   #nativeRenameCommand
+  #hiddenCommands
   #journalPageWhileOwned
   #replayAuthoritative
   #replayUserChunksAreMessages
@@ -878,6 +880,12 @@ export class AcpService {
     /** Turns a title from the harness's listing into the one the app shows (OMP drops its title card). */
     listedTitle,
     nativeRenameCommand,
+    /**
+     * Slash commands the harness advertises that make no sense in a remote chat (TUI-only toggles, account
+     * logout, duplicates of controls the app already has). They are left out of GET /command only; typing
+     * one by hand still reaches the harness unchanged.
+     */
+    hiddenCommands = [],
     /**
      * Whether a paged read of a Session this bridge owns may still be answered from the harness's
      * journal instead of from the stream this bridge is holding.
@@ -959,6 +967,7 @@ export class AcpService {
     this.#preferListedTitles = preferListedTitles
     this.#listedTitle = typeof listedTitle === "function" ? listedTitle : undefined
     this.#nativeRenameCommand = nativeRenameCommand
+    this.#hiddenCommands = new Set(hiddenCommands)
     this.#journalPageWhileOwned = journalPageWhileOwned
     this.#replayAuthoritative = replayAuthoritative
     this.#replayUserChunksAreMessages = replayUserChunksAreMessages
@@ -2092,15 +2101,15 @@ export class AcpService {
         // catalog is harness-wide, so another open Session answers instead; the real catalog
         // arrives with the first prompt that opens this one.
         if (this.#historyLoader && this.#journalSeedsOwnedTranscript()) {
-          return commandInfoList([...this.#commandCatalogs.values()].at(-1) ?? [])
+          return commandInfoList([...this.#commandCatalogs.values()].at(-1) ?? [], this.#hiddenCommands)
         }
         await this.#load(sessionID, true, true)
         await this.#waitForCommandCatalog(sessionID)
       }
-      return commandInfoList(this.#commandCatalogs.get(sessionID) ?? [])
+      return commandInfoList(this.#commandCatalogs.get(sessionID) ?? [], this.#hiddenCommands)
     }
     const catalogs = [...this.#commandCatalogs.values()]
-    return commandInfoList(catalogs.at(-1) ?? [])
+    return commandInfoList(catalogs.at(-1) ?? [], this.#hiddenCommands)
   }
 
   #waitForCommandCatalog(sessionID) {

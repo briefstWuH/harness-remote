@@ -256,6 +256,7 @@ export function createBridgeServer({ config, acp, serviceOptions, machineRegistr
     preferListedTitles: profile.preferListedTitles,
     listedTitle: profile.listedTitle,
     nativeRenameCommand: profile.nativeRenameCommand,
+    hiddenCommands: serviceOptions?.hiddenCommands ?? profile.hiddenCommands ?? [],
     journalPageWhileOwned: profile.journalPageWhileOwned !== false,
     replayAuthoritative: profile.replayAuthoritative === true,
     modelVariantConfigIDs: profile.modelVariantConfigIDs ?? [],

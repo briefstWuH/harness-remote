@@ -2617,6 +2617,51 @@ test("forwards the native argument hint of a command and omits it when absent", 
   }
 })
 
+/** Advertises a mix of real and unwanted commands, as the Codex and Claude adapters do. */
+class NoisyCommandAcp extends ExtensionActionAcp {
+  async request(method, params) {
+    const result = await super.request(method, params)
+    if (method === "session/load") {
+      this.emit("notification", {
+        method: "session/update",
+        params: {
+          sessionId: "session-1",
+          update: {
+            sessionUpdate: "available_commands_update",
+            availableCommands: [
+              { name: "goal", description: "Set a goal" },
+              { name: "plan", description: "Plan mode" },
+              { name: "logout", description: "Sign out" },
+              { name: "__remote-workflow", description: "Adapter internal" },
+              { name: "compact", description: "Compact context" }
+            ]
+          }
+        }
+      })
+    }
+    return result
+  }
+}
+
+test("hides adapter-internal and profile-hidden commands from the catalog only", async () => {
+  const hidden = await startServer({ acp: new NoisyCommandAcp(), serviceOptions: { hiddenCommands: ["plan", "logout"] } })
+  try {
+    const names = (await readJSON(hidden.baseURL, "/command?sessionID=session-1")).map((command) => command.name)
+    assert.deepEqual(names, ["goal", "compact"])
+  } finally {
+    await hidden.close()
+  }
+
+  // Without a profile list nothing but the adapter-internal `__` names disappears, so other harnesses keep their catalog.
+  const plain = await startServer({ acp: new NoisyCommandAcp() })
+  try {
+    const names = (await readJSON(plain.baseURL, "/command?sessionID=session-1")).map((command) => command.name)
+    assert.deepEqual(names, ["goal", "plan", "logout", "compact"])
+  } finally {
+    await plain.close()
+  }
+})
+
 test("sends a picked command to the harness as slash-prefixed prompt text", async () => {
   const acp = new SkillCommandAcp()
   const bridge = await startServer({ acp })
