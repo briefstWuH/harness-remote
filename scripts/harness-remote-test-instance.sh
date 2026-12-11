@@ -8,6 +8,7 @@
 #   HR_TEST_PORT   gateway port                (default 4198)
 #   HR_TEST_HOST   bind address                (default 127.0.0.1; use 0.0.0.0 for a phone on the LAN)
 #   HR_TEST_ROOT   workspace root for --root   (default $HOME)
+#   HR_TEST_CORS   comma-separated exact browser origins to allow, e.g. http://localhost:5173 (default: none)
 #   HR_TEST_HOME   directory for state/logs    (default ~/.harness-remote-test)
 #   HR_TEST_ISOLATED_HOME=1  run the agents with a fresh HOME (no cached logins; harness sessions stay out of your history)
 #
@@ -39,6 +40,11 @@ case "${1:-}" in
       printf 'username=test\npassword=%s\n' "$(head -c 24 /dev/urandom | base64 | tr -d '/+=\n')" > "$CREDS"
     fi
     USERNAME="$(sed -n 's/^username=//p' "$CREDS")"; PASSWORD="$(sed -n 's/^password=//p' "$CREDS")"
+    CORS_ARGS=()
+    if [[ -n "${HR_TEST_CORS:-}" ]]; then
+      IFS=',' read -ra ORIGINS <<< "$HR_TEST_CORS"
+      for origin in "${ORIGINS[@]}"; do CORS_ARGS+=(--cors "$origin"); done
+    fi
     ENVIRONMENT=()
     if [[ "${HR_TEST_ISOLATED_HOME:-}" == "1" ]]; then
       ENVIRONMENT=(HOME="$BASE/home" XDG_CONFIG_HOME="$BASE/home/config" XDG_DATA_HOME="$BASE/home/data"
@@ -49,7 +55,7 @@ case "${1:-}" in
     # --no-opencode keeps the managed OpenCode host (default port 4096) out of the way.
     env "${ENVIRONMENT[@]}" nohup node "$REPO/bridge/src/daemon-bin.js" \
       --host "$HOST" --port "$PORT" --root "$ROOT" --state-dir "$STATE" --no-opencode \
-      --username "$USERNAME" --password "$PASSWORD" ${HR_TEST_BACKEND:+--backend "$HR_TEST_BACKEND"} \
+      --username "$USERNAME" --password "$PASSWORD" "${CORS_ARGS[@]}" ${HR_TEST_BACKEND:+--backend "$HR_TEST_BACKEND"} \
       >"$LOGFILE" 2>&1 &
     echo $! > "$PIDFILE"
     for _ in $(seq 1 40); do

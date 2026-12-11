@@ -25,6 +25,11 @@ scripts/harness-remote-test-instance.sh status|logs|stop
   port is taken and never calls `systemctl`.
 - Phone on the same network: `HR_TEST_HOST=0.0.0.0 scripts/harness-remote-test-instance.sh start`, then add the
   gateway in the app manually with the printed credentials. Credentials are always required.
+- Browser clients (web UI via `npm run dev`, etc.) need their exact origin allowed, otherwise the gateway answers the
+  CORS preflight with 403 and the client reports "Could not check this machine's connection":
+  `HR_TEST_CORS=http://localhost:5173 scripts/harness-remote-test-instance.sh start` (comma-separate several).
+  A page served over `https://` cannot call a plain `http://` LAN gateway at all (mixed content); use a local
+  `http://` origin, the desktop app or the APK instead.
 - `HR_TEST_BACKEND=claude|codex|antigravity` picks the primary agent; without it the first detected one is used.
 - Agent CLIs keep their session history under your real `HOME`. Use `HR_TEST_ISOLATED_HOME=1` for a fresh `HOME`
   (no cached logins, so agents will ask you to sign in).
